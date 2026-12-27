@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-375dc746860e05fe2cb5ed09'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://login.microsoftonline.com https://*.sharepoint.com; frame-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-b437e063b1554e499fea197d'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://login.microsoftonline.com https://*.sharepoint.com; frame-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -54,7 +54,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
 <button id="stay" type="button">Not now, use it in Safari</button>
 </div>
 </div>
-<script nonce="375dc746860e05fe2cb5ed09">
+<script nonce="b437e063b1554e499fea197d">
 /* The way from this page to the company's own SharePoint.
 
    The page stands on GitHub, where anybody may read it. So there is no name in
@@ -84,12 +84,17 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   function store(k, v) { try { if (v) localStorage.setItem('gate.' + k, JSON.stringify(v)); else localStorage.removeItem('gate.' + k); } catch (e) { /* it is asked for again */ } }
 
   /* The link ends in #<the company's SharePoint>/<the site>/<the company's number
-     at Microsoft>/<this app's number there>. */
+     at Microsoft>/<this app's number there>. The numbers are written short, so that
+     the code people scan stays a coarse one. */
   function placeIn(words) {
     var h = String(words || '').trim().replace(/^[^#]*#/, ''), q = new URLSearchParams(h);
     var far = /^https:\/\/([a-z0-9-]+)\.sharepoint\.com\/sites\/([^\/]+)$/i.exec(q.get('s'));   // the way it was written on the first day
     var p = far ? [far[1], far[2], q.get('t'), q.get('c')] : h.split('/');
-    var number = function (g) { return String(g).replace(/-/g, '').toLowerCase(); };
+    var number = function (g) {
+      g = String(g);
+      if (/^[\w-]{22}$/.test(g)) g = Array.from(atob(g.replace(/-/g, '+').replace(/_/g, '/') + '=='), function (c) { return ('0' + c.charCodeAt(0).toString(16)).slice(-2); }).join('');
+      return g.replace(/-/g, '').toLowerCase();
+    };
     if (p.length !== 4 || !/^[a-z0-9-]+$/i.test(p[0]) || !/^[\w.~-]+$/.test(p[1]) || ![p[2], p[3]].every(function (g) { return /^[0-9a-f]{32}$/.test(number(g)); })) return null;
     return { name: p[0], site: p[1], t: number(p[2]), c: number(p[3]) };
   }
@@ -251,7 +256,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
 (function () {
   'use strict';
   var KEY = 'sCDiSQK5VauEqma/Syh8/7mTnVex5HxcHn5yfAGukYM=';
-  var NONCE = '375dc746860e05fe2cb5ed09';
+  var NONCE = 'b437e063b1554e499fea197d';
   var STORE = 'equipments-iphone';
   var gate = self.gate;
   var at = function (id) { return document.getElementById(id); };
