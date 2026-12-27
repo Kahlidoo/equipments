@@ -1,89 +1,405 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-b23f3056810ddc378355ae6e'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://login.microsoftonline.com https://*.sharepoint.com; frame-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Equipments">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0f0f0d">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Equipments</title>
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
 <style>
-*{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f3ef;color:#161616;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-main{width:100%;max-width:27rem;padding:2rem 1.5rem;text-align:center}
-h1{font-size:1.9rem;line-height:1.2;margin:0 0 .6rem}
-p{margin:0 0 1.4rem;color:#4a4a4a}
-button{width:100%;min-height:56px;border:0;border-radius:14px;background:#ffcd11;color:#111;font:inherit;font-weight:600;font-size:18px;cursor:pointer}
-button:focus-visible{outline:3px solid #111;outline-offset:3px}
-pre{margin:0 0 1.4rem;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;background:#fff;border:1px solid #d9d7d0;border-radius:12px;padding:.9rem;font:14px/1.5 ui-monospace,Consolas,monospace}
-.yes h1{color:#1d7a3a}.no h1{color:#b3261e}
+html,body{margin:0;min-height:0;background:#0f0f0d}
+#start,#steps{position:fixed;inset:0;box-sizing:border-box;background:#0f0f0d;color:#fff;font:400 17px/1.5 -apple-system,system-ui,sans-serif}
+#start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:32px;text-align:center}
+#mark,#steps img{width:96px;height:96px;border-radius:22%}
+#say{margin:0;max-width:310px;min-height:26px;color:#d6d3ca}
+#bar{width:200px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;visibility:hidden}
+#bar i{display:block;height:100%;width:0;background:#ffcd11;transition:width .2s}
+button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:pointer}
+#again{min-height:56px;min-width:220px;padding:0 28px;border-radius:14px;background:#ffcd11;color:#0f0f0d}
+#steps{overflow:auto;padding:36px 24px 24px;display:flex;flex-direction:column;align-items:flex-start}
+#steps img{width:76px;height:76px}
+#steps h1{margin:26px 0 6px;font-size:31px;line-height:1.2}
+#steps p{margin:0 0 30px;color:#d6d3ca}
+#steps ol{list-style:none;margin:0 0 auto;padding:0}
+#steps li{display:flex;gap:16px;padding-bottom:26px}
+#steps li span{flex:none;width:48px;height:48px;border-radius:14px;background:#ffcd11;display:grid;place-items:center}
+#steps svg{width:26px;height:26px;fill:none;stroke:#0f0f0d;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#steps b{display:block;font-size:19px;font-weight:600;line-height:1.35}
+#steps small{display:block;font-size:15px;line-height:1.4;color:#d6d3ca}
+#stay{align-self:center;min-height:48px;padding:0 24px;background:none;color:#d6d3ca;font-weight:500}
 </style>
 </head>
 <body>
-<main id="m"><h1 id="h">Equipments</h1><p id="t">One moment.</p><pre id="d" hidden></pre><button id="b" type="button" hidden>Sign in</button></main>
-<script>
-(async () => {
-  const el = (id) => document.getElementById(id)
-  const say = (kind, head, text, more) => {
-    el('m').className = kind; el('h').textContent = head; el('t').textContent = text
-    el('d').textContent = more || ''; el('d').hidden = !more
-  }
-  const guid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-  const site = /^https:\/\/[a-z0-9-]+\.sharepoint\.com\/(sites|teams)\/[^\/?#\s]+$/i
-  // Where to sign in comes with the link, behind the #. It is never sent to GitHub and is not in this file.
-  const came = new URLSearchParams(location.hash.slice(1))
-  const [t, c, s] = ['t', 'c', 's'].map((k) => came.get(k) || '')
-  if (guid.test(t) && guid.test(c) && site.test(s)) localStorage.setItem('eq-place', JSON.stringify({ t, c, s }))
-  const back = new URLSearchParams(location.search)
-  history.replaceState(null, '', location.pathname)
-  const to = JSON.parse(localStorage.getItem('eq-place') || 'null')
-  if (!to) return say('', 'Equipments', 'Open this page with the link you were given.')
+<div id="root">
+<div id="start"><img id="mark" src="icon.png" alt=""><p id="say" role="status">Opening&hellip;</p><div id="bar"><i></i></div><button id="again" type="button" hidden>Try again</button></div>
+<div id="steps" hidden>
+<img src="icon.png" alt="">
+<h1>Put it on your <span id="which">iPhone</span></h1>
+<p>Three presses, and it is an app like the others.</p>
+<ol>
+<li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5m0 0L8.5 7M12 3.5 15.5 7M8 10H6.5A1.5 1.5 0 0 0 5 11.5v7A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></span><div><b>Press Share</b><small id="where">At the foot of the page. If you do not see it, press the three dots first.</small></div></li>
+<li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm5 4.5v7M8.5 12h7"/></svg></span><div><b>Press Add to Home Screen</b><small>It is further down that list.</small></div></li>
+<li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><div><b>Press Add</b><small>Then open the app from its yellow icon and sign in there.</small></div></li>
+</ol>
+<button id="stay" type="button">Not now, use it in Safari</button>
+</div>
+</div>
+<script nonce="b23f3056810ddc378355ae6e">
+/* The way from this page to the company's own SharePoint.
 
-  const home = location.origin + location.pathname
-  const desk = 'https://login.microsoftonline.com/' + to.t + '/oauth2/v2.0/'
-  const scope = new URL(to.s).origin + '/AllSites.Write'
-  const text = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+   The page stands on GitHub, where anybody may read it. So there is no name in
+   it, no address of a site and no password. Where to go comes with the link,
+   behind the #, and a browser sends that part to nobody. It stays in the
+   address, because an icon on the Home Screen opens exactly that address.
 
-  el('b').onclick = async () => {
-    const v = text(crypto.getRandomValues(new Uint8Array(48)))
-    const state = text(crypto.getRandomValues(new Uint8Array(16)))
-    sessionStorage.setItem('eq-in', JSON.stringify({ v, state }))
-    const code_challenge = text(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))
-    location.href = desk + 'authorize?' + new URLSearchParams({ client_id: to.c, response_type: 'code', response_mode: 'query', redirect_uri: home, scope, state, code_challenge, code_challenge_method: 'S256', prompt: 'select_account' })
-  }
-  const again = (words) => { el('b').textContent = words; el('b').hidden = false }
+   Signing in is on Microsoft's own page. What comes back is a pass for about an
+   hour, which is only in memory, and a paper to ask for the next one, which the
+   iPhone keeps. After a day Microsoft wants to show its own page once more. It
+   still knows the iPhone then, so nobody has to type anything.
 
-  if (back.get('error')) {
-    say('no', 'Microsoft said no', 'Send a picture of this page to Claude.', back.get('error') + '\n' + (back.get('error_description') || '').split(/\r?\n/)[0])
-    return again('Try again')
+   The app was written for a page on the site itself and asks for /sites/... as
+   its own address. Those calls are taken here and go to the site with the pass.
+
+   ASCII only, like loader.js, and for the same reason. */
+(function () {
+  'use strict';
+  var HOME = location.origin + location.pathname.replace(/[^\/]*$/, '');
+  var DESK = 'https://login.microsoftonline.com/';
+  var GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  var SITE = /^https:\/\/[a-z0-9-]+\.sharepoint\.com\/(sites|teams)\/[\w.~-]+$/i;
+  var KINDS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', pdf: 'application/pdf' };
+  var plain = self.fetch.bind(self);
+  var live = null, busy = null;
+  var at = function (id) { return document.getElementById(id); };
+
+  function stored(k) { try { return JSON.parse(localStorage.getItem('gate.' + k)); } catch (e) { return null; } }
+  function store(k, v) { try { if (v) localStorage.setItem('gate.' + k, JSON.stringify(v)); else localStorage.removeItem('gate.' + k); } catch (e) { /* it is asked for again */ } }
+
+  function placeIn(words) {
+    var q = new URLSearchParams(String(words || '').replace(/^[^#]*#/, ''));
+    var p = { t: q.get('t') || '', c: q.get('c') || '', s: q.get('s') || '' };
+    return GUID.test(p.t) && GUID.test(p.c) && SITE.test(p.s) ? p : null;
   }
-  if (!back.get('code')) {
-    say('', 'Equipments', 'Sign in with your work email. If Microsoft asks for permission, press Accept.')
-    return again('Sign in')
+  function go(p) {                                         // another site has another sign-in
+    if (JSON.stringify(p) !== JSON.stringify(stored('place'))) { store('key'); store('known'); }
+    store('place', p);
+    return p;
   }
-  try {
-    const mine = JSON.parse(sessionStorage.getItem('eq-in') || 'null')
-    sessionStorage.removeItem('eq-in')
-    if (!mine || mine.state !== back.get('state')) throw new Error('The sign-in did not start on this page. Press Try again.')
-    say('', 'One moment', 'Looking at your SharePoint.')
-    const r = await fetch(desk + 'token', { method: 'POST', body: new URLSearchParams({ client_id: to.c, grant_type: 'authorization_code', code: back.get('code'), redirect_uri: home, code_verifier: mine.v, scope }) })
-    const got = await r.json()
-    if (!got.access_token) throw new Error((got.error_description || got.error || 'No answer').split(/\r?\n/)[0])
-    // Only reading. Nothing is changed on the site by this test.
-    const read = async (path) => {
-      const a = await fetch(to.s + path, { headers: { authorization: 'Bearer ' + got.access_token, accept: 'application/json;odata=nometadata' } })
-      if (!a.ok) throw new Error('SharePoint answered ' + a.status + '\n' + (await a.text()).slice(0, 300))
-      return a.json()
+
+  var came = placeIn(location.hash);
+  var place = came ? go(came) : stored('place');
+  var back = new URLSearchParams(location.hash.slice(1));  // what Microsoft sent back, if it did
+  var leaving = /[?&]out=1\b/.test(location.search);
+  function link() { return HOME + (place ? '#' + new URLSearchParams(place) : ''); }
+  function scope() { return new URL(place.s).origin + '/AllSites.Write offline_access'; }
+
+  /* The app tidies its address when it starts. The icon would then open a page
+     that knows no site, so that part is put back. */
+  var tidy = history.replaceState.bind(history);
+  history.replaceState = function (state, title, to) { return tidy(state, title, to === location.pathname ? link() : to); };
+  tidy(history.state, '', link());
+
+  /* Microsoft's desk for passes. "out" is a no; anything else is no signal. */
+  async function ask(words) {
+    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 20000);
+    try {
+      var res = await plain(DESK + place.t + '/oauth2/v2.0/token', { method: 'POST', cache: 'no-store', signal: stop.signal, body: new URLSearchParams(Object.assign({ client_id: place.c, scope: scope() }, words)) });
+      var got = await res.json();
+      if (!got.access_token) {
+        var no = res.status === 400 || res.status === 401;
+        if (no) { live = null; store('key'); }
+        throw Object.assign(new Error(got.error_description || got.error || 'no pass'), { out: no });
+      }
+      live = { key: got.access_token, until: Date.now() + (Number(got.expires_in || 3600) - 120) * 1000 };
+      if (got.refresh_token) store('key', { r: got.refresh_token });
+      return live.key;
+    } finally { clearTimeout(late); }
+  }
+  function pass(fresh) {
+    if (!fresh && live && live.until > Date.now()) return Promise.resolve(live.key);
+    if (!busy) {
+      var old = stored('key');
+      busy = (old ? ask({ grant_type: 'refresh_token', refresh_token: old.r }) : Promise.reject(Object.assign(new Error('out'), { out: true })))
+        .finally(function () { busy = null; });
     }
-    const lists = (await read('/_api/web/lists?$select=Id&$filter=Hidden eq false&$top=200')).value.length
-    const may = await read('/_api/web/EffectiveBasePermissions')
-    const write = (Number(may.Low) & 6) === 6 && /AllSites\.(Write|Manage|FullControl)/i.test(got.scope || '')
-    say(write ? 'yes' : 'no', write ? 'It works' : 'Reading works, writing does not', write ? 'This page can open your SharePoint. Go back to Claude and say: it works.' : 'Send a picture of this page to Claude.', 'Reading: yes\nWriting allowed: ' + (write ? 'yes' : 'no') + '\nLists seen: ' + lists)
-  } catch (e) {
-    say('no', 'It did not work', 'Send a picture of this page to Claude.', e.message)
-    again('Try again')
+    return busy;
   }
-})()
+
+  /* SharePoint answers a page of another website only at its _api addresses, so
+     a file is asked for there. It forgets to say what kind of file it is. */
+  self.fetch = async function (what, how) {
+    if (!place || typeof what !== 'string' || !/^\/(sites|teams)\//i.test(what)) return plain(what, how);
+    var file = /\/_(api|layouts|vti_bin)\//i.test(what) ? '' : decodeURIComponent(what.replace(/[?#].*$/, ''));
+    var to = file ? new URL(place.s).pathname + "/_api/web/GetFileByServerRelativePath(decodedurl='" + encodeURIComponent(file.replace(/'/g, "''")) + "')/$value" : what;
+    var send = async function (fresh) {
+      var head = new Headers((how || {}).headers);
+      head.set('Authorization', 'Bearer ' + await pass(fresh));
+      return plain(new URL(place.s).origin + to, Object.assign({}, how, { headers: head, credentials: 'omit', mode: 'cors' }));
+    };
+    var res;
+    try {
+      res = await send(false);
+      if (res.status === 401) res = await send(true);
+    } catch (e) {
+      if (!e.out) throw e;
+      return new Response('', { status: 401 });
+    }
+    var kind = file && res.ok && KINDS[file.split('.').pop().toLowerCase()];
+    return kind ? new Response(res.body, { status: 200, headers: { 'Content-Type': kind } }) : res;
+  };
+
+  function text(bytes) { return btoa(String.fromCharCode.apply(null, new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  async function signIn(other) {
+    var v = text(crypto.getRandomValues(new Uint8Array(48))), state = text(crypto.getRandomValues(new Uint8Array(16)));
+    store('in', { v: v, state: state });
+    var q = {
+      client_id: place.c, response_type: 'code', response_mode: 'fragment', redirect_uri: HOME, scope: scope(), state: state,
+      code_challenge_method: 'S256', code_challenge: text(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))),
+    };
+    if (other) q.prompt = 'select_account';
+    location.replace(DESK + place.t + '/oauth2/v2.0/authorize?' + new URLSearchParams(q));
+  }
+
+  function paste() {
+    var p = placeIn(prompt('Paste the link from the office here.'));
+    if (p) { place = go(p); tidy(null, '', link()); location.reload(); }
+  }
+
+  /* In Safari the three presses come first, so that nobody signs in twice. */
+  function stays() { try { return sessionStorage.getItem('gate.stay'); } catch (e) { return true; } }
+  function toAdd(then) {
+    if (/iPad|Macintosh/.test(navigator.userAgent)) { at('which').textContent = 'iPad'; at('where').textContent = 'At the top of Safari.'; }
+    at('start').hidden = true;
+    at('steps').hidden = false;
+    at('stay').onclick = function () {
+      try { sessionStorage.setItem('gate.stay', '1'); } catch (e) { /* then it is shown again */ }
+      at('steps').hidden = true;
+      at('start').hidden = false;
+      then();
+    };
+  }
+
+  /* Whether the app may be opened now. If not, this has said why, or has gone
+     to Microsoft. */
+  async function ready(tell) {
+    if (self !== top) return false;
+    if (!place) { tell('Open this page with the link from the office.', -1, paste, 'Paste the link'); return false; }
+    var first = function () { tell('Sign in with the email of the phones, or with your own if you work in the office. If Microsoft asks to stay signed in, press Yes.', -1, function () { signIn(true); }, 'Sign in'); };
+    if (leaving) {
+      store('key'); store('known');
+      location.replace(DESK + place.t + '/oauth2/v2.0/logout?post_logout_redirect_uri=' + encodeURIComponent(HOME));
+      return false;
+    }
+    if (back.get('error')) {
+      var code = (/AADSTS\d+/.exec(back.get('error_description')) || [back.get('error')])[0];
+      tell('Microsoft did not let this iPhone in (' + code + ').', -1, function () { signIn(true); });
+      return false;
+    }
+    var mine = stored('in');
+    store('in');
+    if (back.get('code') && mine && mine.state === back.get('state')) {
+      tell('Opening\u2026');
+      try { await ask({ grant_type: 'authorization_code', code: back.get('code'), redirect_uri: HOME, code_verifier: mine.v }); } catch (e) {
+        tell(e.out ? 'Microsoft did not let this iPhone in (' + (/AADSTS\d+/.exec(e.message) || ['no pass'])[0] + ').' : 'No answer from Microsoft. Try again where the signal is better.', -1, function () { signIn(e.out); });
+        return false;
+      }
+      store('known', 1);
+    }
+    if (stored('key')) return true;
+    if (stored('known')) { signIn(); return false; }
+    if (navigator.standalone === false && !stays()) toAdd(first); else first();
+    return false;
+  }
+
+  self.gate = {
+    here: place ? new URL(place.s).pathname + '/AppUpdates/' : '',
+    out: '/../../../..' + new URL(HOME).pathname + '?out=1',
+    ready: ready,
+    signIn: signIn,
+  };
+}());
+/* The page on GitHub stays as it is. What it opens is new every time: it reads
+   the note on the company's site (latest.txt), and runs the iPhone part that
+   note names. gate.js, which stands before this, signs in and carries the calls.
+
+   Many people can write to the library this stands in, and what is run here
+   works with the sign-in of whoever opened it. So nothing is run that was not
+   signed with our own key, and nothing that did not arrive whole.
+
+   The page puts the clock on a black bar of its own ("black" in page.html). The
+   other way, drawing under the clock, leaves a strip open at the foot of the
+   newest iPhones, and the top of every screen of ours is black anyway.
+
+   ASCII only, no number written with an n: an iPhone that is too old for the
+   app must still be able to read this far and be told so. */
+(function () {
+  'use strict';
+  var KEY = 'sCDiSQK5VauEqma/Syh8/7mTnVex5HxcHn5yfAGukYM=';
+  var NONCE = 'b23f3056810ddc378355ae6e';
+  var STORE = 'equipments-iphone';
+  var gate = self.gate;
+  var at = function (id) { return document.getElementById(id); };
+
+  function tell(words, part, press, label) {
+    if (!at('say')) return;
+    at('say').textContent = words;
+    at('bar').style.visibility = part >= 0 ? 'visible' : 'hidden';
+    if (part >= 0) at('bar').firstChild.style.width = part + '%';
+    at('again').hidden = !press;
+    at('again').textContent = label || 'Try again';
+    at('again').onclick = press || null;
+  }
+
+  /* Ed25519, which Safari itself knows only since version 17. */
+  function N(x) { return BigInt(x); }
+  function from64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function hex(bytes) { return Array.from(bytes, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
+  function little(bytes) { return N('0x' + hex(Uint8Array.from(bytes).reverse())); }
+  function sum(kind, bytes) { return crypto.subtle.digest(kind, bytes).then(function (b) { return new Uint8Array(b); }); }
+
+  async function signedBy(key, sign, words) {
+    if (key.length !== 32 || sign.length !== 64) return false;
+    var O = N(0), I = N(1), II = N(2);
+    var P = (I << N(255)) - N(19);
+    var L = (I << N(252)) + N('27742317777372353535851937790883648493');
+    var mod = function (a) { a %= P; return a < O ? a + P : a; };
+    var pow = function (b, e) { var r = I; b = mod(b); while (e > O) { if (e & I) r = mod(r * b); b = mod(b * b); e >>= I; } return r; };
+    var D = mod(N(-121665) * pow(N(121666), P - II));
+    var point = function (bytes) {
+      var y = little(bytes) & ((I << N(255)) - I), odd = N(bytes[31] >> 7);
+      var u = mod(y * y - I), v = mod(D * y * y + I);
+      var x = mod(u * pow(v, N(3)) * pow(u * pow(v, N(7)), (P - N(5)) / N(8)));
+      if (mod(v * x * x) !== u) x = mod(x * pow(II, (P - I) / N(4)));
+      if (y >= P || mod(v * x * x) !== u) return null;
+      if ((x & I) !== odd) x = mod(-x);
+      return [x, y, I, mod(x * y)];
+    };
+    var add = function (p, q) {
+      var a = mod((p[1] - p[0]) * (q[1] - q[0])), b = mod((p[1] + p[0]) * (q[1] + q[0]));
+      var c = mod(II * D * p[3] * q[3]), d = mod(II * p[2] * q[2]);
+      var e = b - a, f = d - c, g = d + c, h = b + a;
+      return [mod(e * f), mod(g * h), mod(f * g), mod(e * h)];
+    };
+    var many = function (p, n) { var q = [O, I, I, O]; while (n > O) { if (n & I) q = add(q, p); p = add(p, p); n >>= I; } return q; };
+    var base = point(from64('WGZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmY='));
+    var a = point(key), r = point(sign.slice(0, 32)), s = little(sign.slice(32));
+    if (!a || !r || s >= L) return false;
+    var all = new Uint8Array(64 + words.length); all.set(sign.slice(0, 32)); all.set(key, 32); all.set(words, 64);
+    var one = many(base, s), two = add(r, many(a, little(await sum('SHA-512', all)) % L));
+    return mod(one[0] * two[2]) === mod(two[0] * one[2]) && mod(one[1] * two[2]) === mod(two[1] * one[2]);
+  }
+
+  async function believed(version, p) {
+    try {
+      if (!/^\d+\.\d+\.\d+$/.test(version) || p.file !== 'iphone-' + version + '.txt' || !/^[0-9a-f]{64}$/.test(p.sha)) return false;
+      return await signedBy(from64(KEY), from64(p.sign), new TextEncoder().encode(JSON.stringify(['iphone', version, p.file, p.size, p.sha])));
+    } catch (e) { return false; }
+  }
+  async function whole(p, bytes) { return bytes.length === p.size && hex(await sum('SHA-256', bytes)) === p.sha; }
+  function newer(a, b) {
+    a = a.split('.'); b = b.split('.');
+    for (var i = 0; i < 3; i += 1) if (Number(a[i]) !== Number(b[i])) return Number(a[i]) > Number(b[i]);
+    return false;
+  }
+
+  async function get(name, wait, size) {
+    var stop = new AbortController();
+    var late = setTimeout(function () { stop.abort(); }, wait);
+    try {
+      var res = await fetch(gate.here + name, { credentials: 'same-origin', cache: 'no-store', redirect: 'manual', signal: stop.signal });
+      if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) throw Object.assign(new Error('out'), { out: true, no: res.status === 403 });
+      if (!res.ok) throw Object.assign(new Error(String(res.status)), { none: res.status === 404 });
+      if (!size || !res.body) return new Uint8Array(await res.arrayBuffer());
+      var from = res.body.getReader(), out = new Uint8Array(size), n = 0;
+      for (;;) {
+        var part = await from.read();
+        if (part.done) break;
+        if (n + part.value.length > size) throw new Error('longer than it should be');
+        out.set(part.value, n); n += part.value.length;
+        tell('Getting the app\u2026', Math.round((n / size) * 100));
+      }
+      return out.slice(0, n);
+    } finally { clearTimeout(late); }
+  }
+
+  /* The last one that was run stays on the iPhone, so the next start is quick
+     and a start on a weak signal is still one. It is looked at again each time. */
+  async function kept() {
+    try {
+      var box = await caches.open(STORE);
+      var m = await (await box.match('note')).json();
+      var bytes = new Uint8Array(await (await box.match('code')).arrayBuffer());
+      return (await believed(m.version, m.part)) && (await whole(m.part, bytes)) ? { version: m.version, part: m.part, bytes: bytes } : null;
+    } catch (e) { return null; }
+  }
+  async function keep(m) {
+    try {
+      var box = await caches.open(STORE);
+      await box.put('code', new Response(m.bytes));
+      await box.put('note', new Response(JSON.stringify({ version: m.version, part: m.part })));
+    } catch (e) { /* then it is fetched again the next time */ }
+  }
+
+  function run(m) {
+    tell('Opening\u2026');
+    var s = document.createElement('script');
+    s.setAttribute('nonce', NONCE);
+    s.nonce = NONCE;
+    /* The app signs out at the site's own page for it. From here the way out is ours. */
+    s.textContent = new TextDecoder().decode(m.bytes).split('/_layouts/15/SignOut.aspx').join(gate.out);
+    document.body.appendChild(s);
+    setTimeout(function () {
+      tell('The app did not open. Try again, and if it says this once more, tell the office.', -1, function () {
+        Promise.resolve(self.caches && caches.delete(STORE)).catch(function () {}).then(function () { location.reload(); });
+      });
+    }, 20000);
+  }
+
+  /* Signed out: Microsoft is asked again, twice at the most, or it would go round
+     for ever. An account the site does not know is told so at once. */
+  function signIn(no) {
+    var n = 0;
+    try { n = Number(sessionStorage.getItem('gate.again')) || 0; sessionStorage.setItem('gate.again', String(n + 1)); } catch (e) { n = 9; }
+    if (n < 2 && !no) { gate.signIn(n > 0); return; }
+    tell('This account is not allowed to open the app yet. Ask the office to let it into the site.', -1, function () {
+      try { sessionStorage.removeItem('gate.again'); } catch (e) { /* only a count */ }
+      gate.signIn(true);
+    }, 'Use another account');
+  }
+
+  async function start() {
+    if (!self.BigInt || !self.TextDecoder || !crypto.subtle || !CSS.supports('color', 'color-mix(in srgb, red, blue)')) {
+      tell('This iPhone needs newer software first. Open Settings, General, Software Update.');
+      return;
+    }
+    if (!(await gate.ready(tell))) return;
+    tell('Opening\u2026');
+    var mine = await kept(), why = null, m = null;
+    try { m = JSON.parse(new TextDecoder().decode(await get('latest.txt', mine ? 6000 : 20000))); } catch (e) { why = e; }
+    if (why && why.out) { signIn(why.no); return; }
+    try { sessionStorage.removeItem('gate.again'); } catch (e) { /* only a count */ }
+    var part = m && m.iphone;
+    if (part && (!mine || newer(m.version, mine.version) || (m.version === mine.version && part.sha !== mine.part.sha)) && (await believed(m.version, part))) {
+      try {
+        var bytes = await get(part.file, 240000, part.size);
+        if (await whole(part, bytes)) { mine = { version: m.version, part: part, bytes: bytes }; await keep(mine); } else why = new Error('cut off');
+      } catch (e) { why = e; }
+    }
+    if (mine) { run(mine); return; }
+    tell(m && !part ? 'The app for iPhones is not here yet. The office sends it.' : why ? 'No answer from the site. Try again where the signal is better.' : 'What is here is not ours, so it was not opened. Tell the office.', -1, start);
+  }
+  start();
+}());
 </script>
 </body>
 </html>
