@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-b23f3056810ddc378355ae6e'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://login.microsoftonline.com https://*.sharepoint.com; frame-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-375dc746860e05fe2cb5ed09'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://login.microsoftonline.com https://*.sharepoint.com; frame-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -54,7 +54,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
 <button id="stay" type="button">Not now, use it in Safari</button>
 </div>
 </div>
-<script nonce="b23f3056810ddc378355ae6e">
+<script nonce="375dc746860e05fe2cb5ed09">
 /* The way from this page to the company's own SharePoint.
 
    The page stands on GitHub, where anybody may read it. So there is no name in
@@ -75,8 +75,6 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   'use strict';
   var HOME = location.origin + location.pathname.replace(/[^\/]*$/, '');
   var DESK = 'https://login.microsoftonline.com/';
-  var GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-  var SITE = /^https:\/\/[a-z0-9-]+\.sharepoint\.com\/(sites|teams)\/[\w.~-]+$/i;
   var KINDS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', pdf: 'application/pdf' };
   var plain = self.fetch.bind(self);
   var live = null, busy = null;
@@ -85,11 +83,19 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   function stored(k) { try { return JSON.parse(localStorage.getItem('gate.' + k)); } catch (e) { return null; } }
   function store(k, v) { try { if (v) localStorage.setItem('gate.' + k, JSON.stringify(v)); else localStorage.removeItem('gate.' + k); } catch (e) { /* it is asked for again */ } }
 
+  /* The link ends in #<the company's SharePoint>/<the site>/<the company's number
+     at Microsoft>/<this app's number there>. */
   function placeIn(words) {
-    var q = new URLSearchParams(String(words || '').replace(/^[^#]*#/, ''));
-    var p = { t: q.get('t') || '', c: q.get('c') || '', s: q.get('s') || '' };
-    return GUID.test(p.t) && GUID.test(p.c) && SITE.test(p.s) ? p : null;
+    var h = String(words || '').trim().replace(/^[^#]*#/, ''), q = new URLSearchParams(h);
+    var far = /^https:\/\/([a-z0-9-]+)\.sharepoint\.com\/sites\/([^\/]+)$/i.exec(q.get('s'));   // the way it was written on the first day
+    var p = far ? [far[1], far[2], q.get('t'), q.get('c')] : h.split('/');
+    var number = function (g) { return String(g).replace(/-/g, '').toLowerCase(); };
+    if (p.length !== 4 || !/^[a-z0-9-]+$/i.test(p[0]) || !/^[\w.~-]+$/.test(p[1]) || ![p[2], p[3]].every(function (g) { return /^[0-9a-f]{32}$/.test(number(g)); })) return null;
+    return { name: p[0], site: p[1], t: number(p[2]), c: number(p[3]) };
   }
+  function long(g) { return g.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-'); }
+  function origin() { return 'https://' + place.name + '.sharepoint.com'; }
+  function root() { return '/sites/' + place.site; }
   function go(p) {                                         // another site has another sign-in
     if (JSON.stringify(p) !== JSON.stringify(stored('place'))) { store('key'); store('known'); }
     store('place', p);
@@ -100,8 +106,8 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   var place = came ? go(came) : stored('place');
   var back = new URLSearchParams(location.hash.slice(1));  // what Microsoft sent back, if it did
   var leaving = /[?&]out=1\b/.test(location.search);
-  function link() { return HOME + (place ? '#' + new URLSearchParams(place) : ''); }
-  function scope() { return new URL(place.s).origin + '/AllSites.Write offline_access'; }
+  function link() { return HOME + (place ? '#' + [place.name, place.site, place.t, place.c].join('/') : ''); }
+  function scope() { return origin() + '/AllSites.Write offline_access'; }
 
   /* The app tidies its address when it starts. The icon would then open a page
      that knows no site, so that part is put back. */
@@ -113,7 +119,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   async function ask(words) {
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 20000);
     try {
-      var res = await plain(DESK + place.t + '/oauth2/v2.0/token', { method: 'POST', cache: 'no-store', signal: stop.signal, body: new URLSearchParams(Object.assign({ client_id: place.c, scope: scope() }, words)) });
+      var res = await plain(DESK + long(place.t) + '/oauth2/v2.0/token', { method: 'POST', cache: 'no-store', signal: stop.signal, body: new URLSearchParams(Object.assign({ client_id: long(place.c), scope: scope() }, words)) });
       var got = await res.json();
       if (!got.access_token) {
         var no = res.status === 400 || res.status === 401;
@@ -138,13 +144,13 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   /* SharePoint answers a page of another website only at its _api addresses, so
      a file is asked for there. It forgets to say what kind of file it is. */
   self.fetch = async function (what, how) {
-    if (!place || typeof what !== 'string' || !/^\/(sites|teams)\//i.test(what)) return plain(what, how);
+    if (!place || typeof what !== 'string' || !/^\/sites\//i.test(what)) return plain(what, how);
     var file = /\/_(api|layouts|vti_bin)\//i.test(what) ? '' : decodeURIComponent(what.replace(/[?#].*$/, ''));
-    var to = file ? new URL(place.s).pathname + "/_api/web/GetFileByServerRelativePath(decodedurl='" + encodeURIComponent(file.replace(/'/g, "''")) + "')/$value" : what;
+    var to = file ? root() + "/_api/web/GetFileByServerRelativePath(decodedurl='" + encodeURIComponent(file.replace(/'/g, "''")) + "')/$value" : what;
     var send = async function (fresh) {
       var head = new Headers((how || {}).headers);
       head.set('Authorization', 'Bearer ' + await pass(fresh));
-      return plain(new URL(place.s).origin + to, Object.assign({}, how, { headers: head, credentials: 'omit', mode: 'cors' }));
+      return plain(origin() + to, Object.assign({}, how, { headers: head, credentials: 'omit', mode: 'cors' }));
     };
     var res;
     try {
@@ -163,11 +169,11 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
     var v = text(crypto.getRandomValues(new Uint8Array(48))), state = text(crypto.getRandomValues(new Uint8Array(16)));
     store('in', { v: v, state: state });
     var q = {
-      client_id: place.c, response_type: 'code', response_mode: 'fragment', redirect_uri: HOME, scope: scope(), state: state,
+      client_id: long(place.c), response_type: 'code', response_mode: 'fragment', redirect_uri: HOME, scope: scope(), state: state,
       code_challenge_method: 'S256', code_challenge: text(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))),
     };
     if (other) q.prompt = 'select_account';
-    location.replace(DESK + place.t + '/oauth2/v2.0/authorize?' + new URLSearchParams(q));
+    location.replace(DESK + long(place.t) + '/oauth2/v2.0/authorize?' + new URLSearchParams(q));
   }
 
   function paste() {
@@ -197,7 +203,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
     var first = function () { tell('Sign in with the email of the phones, or with your own if you work in the office. If Microsoft asks to stay signed in, press Yes.', -1, function () { signIn(true); }, 'Sign in'); };
     if (leaving) {
       store('key'); store('known');
-      location.replace(DESK + place.t + '/oauth2/v2.0/logout?post_logout_redirect_uri=' + encodeURIComponent(HOME));
+      location.replace(DESK + long(place.t) + '/oauth2/v2.0/logout?post_logout_redirect_uri=' + encodeURIComponent(HOME));
       return false;
     }
     if (back.get('error')) {
@@ -222,7 +228,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
   }
 
   self.gate = {
-    here: place ? new URL(place.s).pathname + '/AppUpdates/' : '',
+    here: place ? root() + '/AppUpdates/' : '',
     out: '/../../../..' + new URL(HOME).pathname + '?out=1',
     ready: ready,
     signIn: signIn,
@@ -245,7 +251,7 @@ button{font:600 17px/1.2 -apple-system,system-ui,sans-serif;border:0;cursor:poin
 (function () {
   'use strict';
   var KEY = 'sCDiSQK5VauEqma/Syh8/7mTnVex5HxcHn5yfAGukYM=';
-  var NONCE = 'b23f3056810ddc378355ae6e';
+  var NONCE = '375dc746860e05fe2cb5ed09';
   var STORE = 'equipments-iphone';
   var gate = self.gate;
   var at = function (id) { return document.getElementById(id); };
